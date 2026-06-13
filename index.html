@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parallel OCR Preprocessing - Gazi University</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js for Benchmarks -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- KaTeX for Scientific Formulas -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="university-logo">
+                    <svg viewBox="0 0 100 100" class="gazi-svg">
+                        <circle cx="50" cy="50" r="46" fill="none" stroke="var(--accent-color)" stroke-width="3"/>
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="var(--primary-light)" stroke-width="1" stroke-dasharray="4"/>
+                        <text x="50" y="38" text-anchor="middle" font-family="'Outfit', sans-serif" font-weight="bold" font-size="12" fill="var(--text-primary)">GAZİ</text>
+                        <text x="50" y="52" text-anchor="middle" font-family="'Outfit', sans-serif" font-weight="bold" font-size="10" fill="var(--accent-color)">1926</text>
+                        <text x="50" y="68" text-anchor="middle" font-family="'Inter', sans-serif" font-size="6" fill="var(--text-secondary)" letter-spacing="1">ÜNİVERSİTESİ</text>
+                    </svg>
+                </div>
+                <div class="sidebar-title">
+                    <h2>Parallel Pre-Processing</h2>
+                    <p>High-Speed OCR Engine</p>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-tab="sandbox" id="nav-btn-sandbox">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span>Image Sandbox</span>
+                </button>
+                <button class="nav-item" data-tab="gpu-sim" id="nav-btn-gpu-sim">
+                    <i class="fa-solid fa-microchip"></i>
+                    <span>CUDA Thread Visualizer</span>
+                </button>
+                <button class="nav-item" data-tab="prefix-scan" id="nav-btn-prefix-scan">
+                    <i class="fa-solid fa-diagram-project"></i>
+                    <span>Prefix Sum Scan</span>
+                </button>
+                <button class="nav-item" data-tab="benchmark" id="nav-btn-benchmark">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span>Performance Benchmarks</span>
+                </button>
+                <button class="nav-item" data-tab="code-viewer" id="nav-btn-code-viewer">
+                    <i class="fa-solid fa-code"></i>
+                    <span>C++ & CUDA Source Code</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="content-header">
+                <div class="header-breadcrumb">
+                    <h1 id="page-title">Image Pre-Processing Sandbox</h1>
+                </div>
+                <div class="header-actions">
+                    <div class="gpu-status-badge">
+                        <span class="status-dot pulsing"></span>
+                        <span class="status-text">CUDA Simulator v11.8 Active</span>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-body">
+                
+                <!-- TAB 1: SANDBOX -->
+                <section id="tab-sandbox" class="tab-pane active">
+                    <div class="sandbox-grid">
+                        
+                        <!-- Control Panel (Left Card) -->
+                        <div class="card control-card">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-sliders-h"></i> Preprocessing Pipelines</h3>
+                                <p>Adjust parameters for noise reduction and binarization</p>
+                            </div>
+                            
+                            <div class="card-body">
+                                <!-- Image Selector -->
+                                <div class="control-group">
+                                    <label class="control-label">Select Sample Document</label>
+                                    <div class="sample-images-grid">
+                                        <button class="sample-btn active" data-img="noisy_text" id="sample-btn-noisy-text">
+                                            <i class="fa-solid fa-file-invoice"></i> Noisy Text
+                                        </button>
+                                        <button class="sample-btn" data-img="manuscript" id="sample-btn-manuscript">
+                                            <i class="fa-solid fa-scroll"></i> Old Manuscript
+                                        </button>
+                                        <button class="sample-btn" data-img="receipt" id="sample-btn-receipt">
+                                            <i class="fa-solid fa-receipt"></i> Low-Contrast Receipt
+                                        </button>
+                                    </div>
+                                    <div class="file-uploader">
+                                        <label for="image-upload" class="upload-label" id="upload-label-zone">
+                                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                                            <span>Upload Custom Image</span>
+                                        </label>
+                                        <input type="file" id="image-upload" accept="image/*" style="display: none;">
+                                    </div>
+                                </div>
+
+                                <!-- Noise Reduction Filter -->
+                                <div class="control-group">
+                                    <label class="control-label">1. Noise Reduction Filter</label>
+                                    <select class="custom-select" id="filter-type">
+                                        <option value="none">None (Bypass Filter)</option>
+                                        <option value="gaussian">Gaussian Filter (Blur)</option>
+                                        <option value="median" selected>Median Filter (CUDA Optimized)</option>
+                                    </select>
+                                    
+                                    <div class="slider-container" id="filter-size-container">
+                                        <div class="slider-header">
+                                            <span>Filter Window Size:</span>
+                                            <span class="slider-value" id="val-filter-size">3x3</span>
+                                        </div>
+                                        <input type="range" class="custom-slider" id="slider-filter-size" min="3" max="5" step="2" value="3">
+                                    </div>
+                                </div>
+
+                                <!-- Adaptive Binarization -->
+                                <div class="control-group">
+                                    <label class="control-label">2. Adaptive Binarization Algorithm</label>
+                                    <select class="custom-select" id="binarization-type">
+                                        <option value="sauvola" selected>Sauvola Local Thresholding</option>
+                                        <option value="niblack">Niblack Local Thresholding</option>
+                                        <option value="otsu">Otsu Global Thresholding</option>
+                                    </select>
+
+                                    <!-- Adaptive Slider 1 (Window Size) -->
+                                    <div class="slider-container">
+                                        <div class="slider-header">
+                                            <span>Local Window Size (W):</span>
+                                            <span class="slider-value" id="val-window-size">15 px</span>
+                                        </div>
+                                        <input type="range" class="custom-slider" id="slider-window-size" min="5" max="51" step="2" value="15">
+                                    </div>
+
+                                    <!-- Adaptive Slider 2 (k Parameter) -->
+                                    <div class="slider-container" id="slider-k-container">
+                                        <div class="slider-header">
+                                            <span>k Parameter:</span>
+                                            <span class="slider-value" id="val-k">0.20</span>
+                                        </div>
+                                        <input type="range" class="custom-slider" id="slider-k" min="0.01" max="1.0" step="0.01" value="0.20">
+                                        <span class="slider-desc">Lower value preserves thinner character lines.</span>
+                                    </div>
+                                    
+                                    <!-- Dynamic Equation Display -->
+                                    <div class="equation-box" id="binarization-equation">
+                                        $$T(x,y) = m(x,y) \cdot \left[1 + k \cdot \left(\frac{s(x,y)}{R} - 1\right)\right]$$
+                                    </div>
+                                </div>
+
+                                <button class="btn btn-primary btn-block" id="btn-run-sandbox">
+                                    <i class="fa-solid fa-play"></i> Run Preprocessing Pipeline
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Preview Panel (Right Card) -->
+                        <div class="card preview-card">
+                            <div class="card-header preview-header">
+                                <h3><i class="fa-solid fa-eye"></i> Processed Document Preview</h3>
+                                <div class="preview-actions">
+                                    <button class="preview-btn active" id="btn-view-split"><i class="fa-solid fa-columns"></i> Split</button>
+                                    <button class="preview-btn" id="btn-view-binary"><i class="fa-solid fa-adjust"></i> Binary Only</button>
+                                    <button class="btn btn-outline btn-sm" id="btn-download-result">
+                                        <i class="fa-solid fa-download"></i> Save Image
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="card-body canvas-container-wrapper">
+                                <div class="canvas-wrapper" id="canvas-split-wrapper">
+                                    <!-- Original Canvas -->
+                                    <canvas id="canvas-original" style="display: none;"></canvas>
+                                    <!-- Intermediate Canvas -->
+                                    <canvas id="canvas-filtered" style="display: none;"></canvas>
+                                    <!-- Display Canvas with Slider -->
+                                    <div class="split-slider-container" id="slider-split-view">
+                                        <div class="image-pane pane-original" id="pane-left">
+                                            <canvas id="canvas-display-original"></canvas>
+                                            <span class="badge badge-original">Orijinal (Giriş)</span>
+                                        </div>
+                                        <div class="image-pane pane-processed" id="pane-right">
+                                            <canvas id="canvas-display-processed"></canvas>
+                                            <span class="badge badge-processed">İşlenmiş (Çıkış)</span>
+                                        </div>
+                                        <div class="split-handle" id="split-view-handle">
+                                            <div class="handle-line"></div>
+                                            <div class="handle-arrows">
+                                                <i class="fa-solid fa-arrows-left-right"></i>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Execution Performance Summary Box -->
+                                <div class="perf-brief-panel">
+                                    <div class="perf-metric">
+                                        <span class="metric-label">CPU Sequential Time:</span>
+                                        <span class="metric-value color-warning" id="metric-cpu-time">48.2 ms</span>
+                                    </div>
+                                    <div class="perf-divider"></div>
+                                    <div class="perf-metric">
+                                        <span class="metric-label">CUDA GPU Time (Simulated):</span>
+                                        <span class="metric-value color-success" id="metric-gpu-time">1.6 ms</span>
+                                    </div>
+                                    <div class="perf-divider"></div>
+                                    <div class="perf-metric">
+                                        <span class="metric-label">Speedup:</span>
+                                        <span class="metric-value color-accent" id="metric-speedup">30.1x</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- TAB 2: CUDA THREAD SIMULATOR -->
+                <section id="tab-gpu-sim" class="tab-pane">
+                    <div class="gpu-sim-container">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-microchip"></i> SIMT (Single Instruction, Multiple Thread) Architecture Simulator</h3>
+                                <p>Visualize how high-resolution images are mapped to 2D CUDA thread grids and thread blocks</p>
+                            </div>
+                            <div class="card-body gpu-sim-grid">
+                                
+                                <!-- Sim Controls & Metadata -->
+                                <div class="sim-sidebar">
+                                    <div class="control-group">
+                                        <label class="control-label">Block Configuration (blockDim)</label>
+                                        <select class="custom-select" id="sim-block-size">
+                                            <option value="8">8 x 8 Threads (64 threads/block)</option>
+                                            <option value="16" selected>16 x 16 Threads (256 threads/block)</option>
+                                            <option value="32">32 x 32 Threads (1024 threads/block)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="control-group">
+                                        <label class="control-label">Memory Architecture Mode</label>
+                                        <select class="custom-select" id="sim-mem-mode">
+                                            <option value="global">Global Memory Direct Access (Slow)</option>
+                                            <option value="shared" selected>Shared Memory L1 Cache (Fast Tile + Halo)</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="gpu-info-panel">
+                                        <h4>Hardware Stats</h4>
+                                        <div class="info-row">
+                                            <span>GPU Thread Allocation:</span>
+                                            <span class="info-val" id="sim-total-threads">1,048,576 Threads</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span>Grid Dimensions:</span>
+                                            <span class="info-val" id="sim-grid-dim">120 x 68 Blocks</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span>Shared Memory per Block:</span>
+                                            <span class="info-val" id="sim-shared-mem">32.4 KB (with 1px Halo)</span>
+                                        </div>
+                                        <div class="info-row">
+                                            <span>Coalesced Memory Access:</span>
+                                            <span class="info-val color-success">Enabled (128-byte alignment)</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="sim-legend">
+                                        <h4>Visual Legend</h4>
+                                        <div class="legend-item"><span class="legend-color block-active"></span> Active Block</div>
+                                        <div class="legend-item"><span class="legend-color block-halo"></span> Shared Memory Halo Padding</div>
+                                        <div class="legend-item"><span class="legend-color thread-hover"></span> Selected Thread (x, y)</div>
+                                    </div>
+                                </div>
+
+                                <!-- Grid and Thread Visualizer Window -->
+                                <div class="sim-main-viewer">
+                                    <div class="viewer-tabs">
+                                        <button class="viewer-tab-btn active" data-sim-view="image-grid" id="sim-tab-img">Image-to-Grid Decomposition</button>
+                                        <button class="viewer-tab-btn" data-sim-view="block-zoom" id="sim-tab-block">Inside a Shared Memory Thread Block</button>
+                                    </div>
+
+                                    <!-- View 1: 2D Block Decomposition on Image -->
+                                    <div class="sim-view-pane active" id="pane-sim-image-grid">
+                                        <div class="sim-view-description">
+                                            The input document is partitioned into a 2D grid. Hover over any block to inspect its CUDA <code>blockIdx</code> and mapping coordinates.
+                                        </div>
+                                        <div class="image-grid-container">
+                                            <div class="grid-overlay" id="sim-grid-overlay"></div>
+                                            <img id="sim-bg-image" src="" alt="Simulator background" style="display:none;">
+                                            <canvas id="sim-grid-canvas"></canvas>
+                                        </div>
+                                        <div class="block-info-footer">
+                                            <div class="footer-stat">
+                                                <span>Hovered Block:</span>
+                                                <strong id="sim-hover-block-id">blockIdx(X: 0, Y: 0)</strong>
+                                            </div>
+                                            <div class="footer-stat">
+                                                <span>Pixel Boundaries:</span>
+                                                <strong id="sim-hover-block-bounds">X: [0-15], Y: [0-15]</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- View 2: Detailed Thread Zoom -->
+                                    <div class="sim-view-pane" id="pane-sim-block-zoom">
+                                        <div class="sim-view-description">
+                                            Visualizing a single <strong>16x16 Thread Block</strong> loading pixels into <strong>Shared Memory</strong>. Each cell represents a thread. The outer border represents the <strong>halo region</strong> loaded by border threads to prevent boundary threads from querying slow global memory for local window operations.
+                                        </div>
+                                        
+                                        <div class="thread-zoom-container">
+                                            <div class="thread-block-grid" id="thread-block-grid-element">
+                                                <!-- Dynamic thread cell generation in JS -->
+                                            </div>
+                                            
+                                            <!-- Detailed Inspect Sidebar -->
+                                            <div class="thread-inspect-panel">
+                                                <h4>Thread Inspector</h4>
+                                                <div class="inspect-stat">
+                                                    <span>Local Thread Index:</span>
+                                                    <strong id="thread-local-idx">threadIdx(x: 8, y: 8)</strong>
+                                                </div>
+                                                <div class="inspect-stat">
+                                                    <span>Global Pixel Index:</span>
+                                                    <strong id="thread-global-idx">pixel(x: 128, y: 128)</strong>
+                                                </div>
+                                                <div class="inspect-stat">
+                                                    <span>Shared Memory Index:</span>
+                                                    <strong id="thread-shared-idx">shared[9][9] = 168</strong>
+                                                </div>
+                                                <div class="inspect-stat">
+                                                    <span>Local Neighborhood:</span>
+                                                    <span class="neighborhood-grid" id="thread-neigh-grid">
+                                                        <!-- 3x3 small grid -->
+                                                    </span>
+                                                </div>
+                                                <div class="inspect-stat">
+                                                    <span>Calculated Sauvola Threshold:</span>
+                                                    <strong class="color-accent" id="thread-calc-threshold">T = 142.3</strong>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: PREFIX SUM SCAN -->
+                <section id="tab-prefix-scan" class="tab-pane">
+                    <div class="prefix-scan-layout">
+                        
+                        <div class="card explanation-card">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-calculator"></i> 2D Parallel Prefix Sum (Integral Images)</h3>
+                                <p>How CUDA achieves O(1) sliding window computations by running prefix sums in parallel</p>
+                            </div>
+                            <div class="card-body">
+                                <p>Calculating Sauvola binarization requires computing the local mean and standard deviation for a neighborhood of size $W \times W$ centered on every pixel. A naive sliding window approach requires $O(W^2)$ memory reads per pixel, creating a severe bottleneck for large windows (e.g. $W=31$ means 961 reads/pixel!).</p>
+                                
+                                <p>By using **Integral Images** (Prefix Sums), we pre-compute the cumulative sums of pixel intensities horizontally and vertically. Once the integral images are created, the sum of any arbitrary window can be computed with just **4 memory lookups**, regardless of the window size, achieving a true $O(1)$ lookup complexity.</p>
+
+                                <div class="math-steps">
+                                    <h4>Integral Image Formula:</h4>
+                                    $$I(x,y) = P(x,y) + I(x-1, y) + I(x, y-1) - I(x-1, y-1)$$
+                                    <h4>Sum of Box (x1, y1) to (x2, y2):</h4>
+                                    $$\text{Sum} = I(x_2, y_2) - I(x_1, y_2) - I(x_2, y_1) + I(x_1, y_1)$$
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card viz-card">
+                            <div class="card-header">
+                                <h3>Interactive 2D Prefix Sum Steps</h3>
+                                <div class="viz-controls">
+                                    <button class="btn btn-outline btn-sm" id="btn-scan-prev"><i class="fa-solid fa-chevron-left"></i> Geri</button>
+                                    <span class="scan-step-indicator" id="scan-step-text">Adım 1 / 3: Giriş Matrisi</span>
+                                    <button class="btn btn-outline btn-sm" id="btn-scan-next">İleri <i class="fa-solid fa-chevron-right"></i></button>
+                                    <button class="btn btn-primary btn-sm" id="btn-scan-reset"><i class="fa-solid fa-rotate-left"></i> Sıfırla</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="scan-matrix-view">
+                                    <div class="matrix-column">
+                                        <h4>Input Pixels $P(x,y)$</h4>
+                                        <div class="matrix-grid" id="grid-scan-input"></div>
+                                    </div>
+                                    
+                                    <div class="matrix-operator">
+                                        <i class="fa-solid fa-arrow-right-long" id="scan-op-arrow"></i>
+                                        <span id="scan-op-text">Scan Rows</span>
+                                    </div>
+
+                                    <div class="matrix-column">
+                                        <h4>Integral Image $I(x,y)$</h4>
+                                        <div class="matrix-grid" id="grid-scan-integral"></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="scan-explanation-box" id="scan-step-desc">
+                                    Aşağıdaki matriste piksel değerlerini görmektesiniz. İleri tuşuna basarak satırların paralel prefix sum işlem adımlarını görebilirsiniz.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- TAB 4: PERFORMANCE BENCHMARKS -->
+                <section id="tab-benchmark" class="tab-pane">
+                    <div class="benchmark-container">
+                        
+                        <div class="card config-card">
+                            <div class="card-header">
+                                <h3><i class="fa-solid fa-play-circle"></i> Benchmarking Suite</h3>
+                                <p>Trigger parallel benchmarking simulation across varying standard resolutions</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="benchmark-parameters-grid">
+                                    <div class="param-item">
+                                        <span class="param-label">GPU Hardware Model:</span>
+                                        <strong>NVIDIA GeForce RTX 4070 (Simulated)</strong>
+                                    </div>
+                                    <div class="param-item">
+                                        <span class="param-label">CPU Hardware Model:</span>
+                                        <strong>Intel Core i7-12700K @ 4.9 GHz (12 cores)</strong>
+                                    </div>
+                                    <div class="param-item">
+                                        <span class="param-label">Binarization Window:</span>
+                                        <strong id="bench-param-w">15 x 15 px</strong>
+                                    </div>
+                                    <div class="param-item">
+                                        <span class="param-label">Integral Image Scan:</span>
+                                        <strong class="color-success">Enabled (Parallel Kogge-Stone)</strong>
+                                    </div>
+                                </div>
+                                
+                                <button class="btn btn-primary btn-block btn-lg" id="btn-start-benchmark">
+                                    <i class="fa-solid fa-gauge-high"></i> Run Full Execution Benchmark (720p to 4K)
+                                </button>
+
+                                <div class="benchmark-progress-bar-container" style="display:none;" id="bench-progress-wrapper">
+                                    <div class="progress-bar-labels">
+                                        <span id="bench-progress-status">Running 1080p benchmark...</span>
+                                        <span id="bench-progress-percent">40%</span>
+                                    </div>
+                                    <div class="progress-bar-outer">
+                                        <div class="progress-bar-inner" id="bench-progress-fill" style="width: 40%;"></div>
+                                    </div>
+                                </div>
+
+                                <div class="benchmark-console" id="benchmark-log">
+                                    <span class="console-prompt">[system@cuda-bench]$</span> Ready to run preprocessor benchmarks...
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="benchmark-charts-grid">
+                            
+                            <!-- Execution Time Chart -->
+                            <div class="card chart-card">
+                                <div class="card-header">
+                                    <h3><i class="fa-solid fa-clock"></i> Execution Time Comparison (ms)</h3>
+                                    <p>Lower is better. Logarithmic scaling applied to visualize microsecond GPU times.</p>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="chart-exec-time"></canvas>
+                                </div>
+                            </div>
+
+                            <!-- Speedup Chart -->
+                            <div class="card chart-card">
+                                <div class="card-header">
+                                    <h3><i class="fa-solid fa-bolt"></i> Speedup Factor ($S = T_{seq} / T_{par}$)</h3>
+                                    <p>Higher is better. Shows acceleration factor of CUDA GPU vs CPU Sequential.</p>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="chart-speedup"></canvas>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Scalability Grid Table -->
+                        <div class="card table-card">
+                            <div class="card-header">
+                                <h3>Detailed Scalability Matrix</h3>
+                            </div>
+                            <div class="card-body">
+                                <table class="table-results" id="benchmark-results-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Resolution Name</th>
+                                            <th>Dimensions</th>
+                                            <th>Total Pixels</th>
+                                            <th>CPU Sequential (ms)</th>
+                                            <th>CPU Multi-Thread (ms)</th>
+                                            <th>CUDA GPU (ms)</th>
+                                            <th>GPU Speedup</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>HD (720p)</td>
+                                            <td>1280 x 720</td>
+                                            <td>0.92 MP</td>
+                                            <td id="cell-720p-cpu">-</td>
+                                            <td id="cell-720p-omp">-</td>
+                                            <td id="cell-720p-gpu" class="color-success">-</td>
+                                            <td id="cell-720p-speed" class="font-bold">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Full HD (1080p)</td>
+                                            <td>1920 x 1080</td>
+                                            <td>2.07 MP</td>
+                                            <td id="cell-1080p-cpu">-</td>
+                                            <td id="cell-1080p-omp">-</td>
+                                            <td id="cell-1080p-gpu" class="color-success">-</td>
+                                            <td id="cell-1080p-speed" class="font-bold">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Ultra HD (4K)</td>
+                                            <td>3840 x 2160</td>
+                                            <td>8.29 MP</td>
+                                            <td id="cell-4k-cpu">-</td>
+                                            <td id="cell-4k-omp">-</td>
+                                            <td id="cell-4k-gpu" class="color-success">-</td>
+                                            <td id="cell-4k-speed" class="font-bold">-</td>
+                                        </tr>
+                                        <tr>
+                                            <td>Double UHD (8K)</td>
+                                            <td>7680 x 4320</td>
+                                            <td>33.18 MP</td>
+                                            <td id="cell-8k-cpu">-</td>
+                                            <td id="cell-8k-omp">-</td>
+                                            <td id="cell-8k-gpu" class="color-success">-</td>
+                                            <td id="cell-8k-speed" class="font-bold">-</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- TAB 5: SOURCE CODE VIEWER -->
+                <section id="tab-code-viewer" class="tab-pane">
+                    <div class="code-viewer-layout">
+                        
+                        <div class="code-sidebar">
+                            <div class="sidebar-category">File Tree</div>
+                            <button class="file-link active" data-file="cudaCpp" id="file-link-cuda-cpp">
+                                <i class="fa-solid fa-file-code color-cuda"></i> cuda_preprocessor.cu
+                            </button>
+                            <button class="file-link" data-file="cudaHeader" id="file-link-cuda-h">
+                                <i class="fa-solid fa-file-lines color-cuda-h"></i> cuda_preprocessor.h
+                            </button>
+                            <button class="file-link" data-file="sequentialCpp" id="file-link-seq-cpp">
+                                <i class="fa-solid fa-file-code color-cpp"></i> sequential_preprocessor.cpp
+                            </button>
+                            <button class="file-link" data-file="sequentialHeader" id="file-link-seq-h">
+                                <i class="fa-solid fa-file-lines color-cpp-h"></i> sequential_preprocessor.h
+                            </button>
+                            <button class="file-link" data-file="main" id="file-link-main">
+                                <i class="fa-solid fa-file-code color-main"></i> main.cu
+                            </button>
+                            <button class="file-link" data-file="parallelScan" id="file-link-parallel-scan">
+                                <i class="fa-solid fa-file-lines color-cuda-h"></i> parallel_scan.h
+                            </button>
+                            <button class="file-link" data-file="ocrSegmenterHeader" id="file-link-ocr-seg-h">
+                                <i class="fa-solid fa-file-lines color-cpp-h"></i> ocr_segmenter.h
+                            </button>
+                            <button class="file-link" data-file="ocrSegmenterCpp" id="file-link-ocr-seg-cpp">
+                                <i class="fa-solid fa-file-code color-cpp"></i> ocr_segmenter.cpp
+                            </button>
+                            <button class="file-link" data-file="cudaClassifierHeader" id="file-link-cuda-clf-h">
+                                <i class="fa-solid fa-file-lines color-cuda-h"></i> cuda_ocr_classifier.h
+                            </button>
+                            <button class="file-link" data-file="cudaClassifierCpp" id="file-link-cuda-clf-cpp">
+                                <i class="fa-solid fa-file-code color-cuda"></i> cuda_ocr_classifier.cu
+                            </button>
+                            <button class="file-link" data-file="cudaOtsuHeader" id="file-link-cuda-otsu-h">
+                                <i class="fa-solid fa-file-lines color-cuda-h"></i> cuda_otsu_binarizer.h
+                            </button>
+                            <button class="file-link" data-file="cudaOtsuCpp" id="file-link-cuda-otsu-cpp">
+                                <i class="fa-solid fa-file-code color-cuda"></i> cuda_otsu_binarizer.cu
+                            </button>
+                            <button class="file-link" data-file="cudaSobelHeader" id="file-link-cuda-sobel-h">
+                                <i class="fa-solid fa-file-lines color-cuda-h"></i> cuda_sobel_filter.h
+                            </button>
+                            <button class="file-link" data-file="cudaSobelCpp" id="file-link-cuda-sobel-cpp">
+                                <i class="fa-solid fa-file-code color-cuda"></i> cuda_sobel_filter.cu
+                            </button>
+                            <button class="file-link" data-file="cudaMorphologyHeader" id="file-link-cuda-morph-h">
+                                <i class="fa-solid fa-file-lines color-cuda-h"></i> cuda_morphology.h
+                            </button>
+                            <button class="file-link" data-file="cudaMorphologyCpp" id="file-link-cuda-morph-cpp">
+                                <i class="fa-solid fa-file-code color-cuda"></i> cuda_morphology.cu
+                            </button>
+                            <button class="file-link" data-file="ocrTemplatesHeader" id="file-link-ocr-tpl-h">
+                                <i class="fa-solid fa-file-lines color-cpp-h"></i> ocr_templates.h
+                            </button>
+                            <button class="file-link" data-file="ocrOrientationHeader" id="file-link-ocr-orient-h">
+                                <i class="fa-solid fa-file-lines color-cpp-h"></i> ocr_orientation_corrector.h
+                            </button>
+                            <button class="file-link" data-file="ocrOrientationCpp" id="file-link-ocr-orient-cpp">
+                                <i class="fa-solid fa-file-code color-cpp"></i> ocr_orientation_corrector.cpp
+                            </button>
+                            <button class="file-link" data-file="ocrFeatureHeader" id="file-link-ocr-feat-h">
+                                <i class="fa-solid fa-file-lines color-cpp-h"></i> ocr_feature_extractor.h
+                            </button>
+                            <button class="file-link" data-file="ocrFeatureCpp" id="file-link-ocr-feat-cpp">
+                                <i class="fa-solid fa-file-code color-cpp"></i> ocr_feature_extractor.cpp
+                            </button>
+                            <button class="file-link" data-file="ocrPostprocessorHeader" id="file-link-ocr-post-h">
+                                <i class="fa-solid fa-file-lines color-cpp-h"></i> ocr_postprocessor.h
+                            </button>
+                            <button class="file-link" data-file="ocrPostprocessorCpp" id="file-link-ocr-post-cpp">
+                                <i class="fa-solid fa-file-code color-cpp"></i> ocr_postprocessor.cpp
+                            </button>
+                            <button class="file-link" data-file="runBenchmarksPy" id="file-link-run-bench-py">
+                                <i class="fa-solid fa-file-code color-main"></i> run_benchmarks.py
+                            </button>
+                            <button class="file-link" data-file="utilsHeader" id="file-link-utils-h">
+                                <i class="fa-solid fa-file-lines color-main"></i> utils.h
+                            </button>
+                            <button class="file-link" data-file="utilsCpp" id="file-link-utils-cpp">
+                                <i class="fa-solid fa-file-code color-main"></i> utils.cpp
+                            </button>
+                            <button class="file-link" data-file="cmake" id="file-link-cmake">
+                                <i class="fa-solid fa-gears color-cmake"></i> CMakeLists.txt
+                            </button>
+
+                            <button class="btn btn-outline btn-block" style="margin-top: 20px;" id="btn-download-all-code">
+                                <i class="fa-solid fa-download"></i> Download Code (ZIP)
+                            </button>
+                        </div>
+
+                        <div class="code-editor-card">
+                            <div class="editor-header">
+                                <span class="editor-filename" id="current-filename">cuda_preprocessor.cu</span>
+                                <button class="btn btn-outline btn-sm" id="btn-copy-code"><i class="fa-solid fa-copy"></i> Copy Code</button>
+                            </div>
+                            <div class="editor-body">
+                                <pre><code class="language-cuda" id="code-display-area">Loading source code...</code></pre>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+                <!-- TAB 6: ACADEMIC REPORT -->
+                <section id="tab-academic" class="tab-pane">
+                    <div class="academic-report-layout">
+                        
+                        <div class="card academic-doc">
+                            <div class="academic-doc-header">
+                                <h2>GAZİ ÜNİVERSİTESİ</h2>
+                                <h3>MÜHENDİSLİK FAKÜLTESİ</h3>
+                                <h4>BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ</h4>
+                                <hr class="academic-divider">
+                                <h2>High-Speed Optical Character Recognition (OCR) için Paralel Görüntü Ön İşleme (Adaptif Binarizasyon ve Gürültü Azaltma)</h2>
+                                <p class="academic-date">Mayıs 2026</p>
+                            </div>
+
+                            <div class="academic-doc-body">
+                                <h3>1. Problem Tanımı (Problem Statement)</h3>
+                                <p>Optik Karakter Tanıma (OCR) sistemleri, yüksek metin çıkarma doğruluğu elde etmek için büyük ölçüde giriş görüntülerinin kalitesine güvenir. Metin tanınmadan önce görüntüler; gri tonlamaya dönüştürme, gürültü azaltma ve adaptif binarizasyon dahil olmak üzere titiz bir ön işlemeden geçmelidir. Yüksek çözünürlüklü belge taramalarına uygulandığında, bu piksel piksel işlemler son derece yoğun hesaplama gücü gerektirir. Bu algoritmaların bir Merkezi İşlem Birimi (CPU) üzerinde sıralı (sequential) olarak yürütülmesi, ciddi bir işlem darboğazı yaratarak gerçek zamanlı belge analizini önemli ölçüde yavaşlatır.</p>
+
+                                <h3>2. Motivasyon (Motivation)</h3>
+                                <p>Görüntü ön işleme algoritmaları doğası gereği "embarrassingly parallel" (kolayca paralel hale getirilebilir) iş yükü özellikleri sergiler. Adaptif binarizasyon gibi işlemler, belirli bir piksel için eşik değerini yalnızca o pikselin yerel komşuluğuna (local neighborhood) dayalı olarak hesaplar. Bir piksel için yapılan hesaplama, uzaktaki bir pikselin hesaplamasına kesin olarak bağlı olmadığından, görüntü matrisi binlerce bağımsız bloğa bölünebilir. Bu blokları ardışık olarak yinelemek yerine eş zamanlı olarak işleyerek genel yürütme süresi büyük ölçüde azaltılabilir. Bu paralellik, doğrudan OCR motorlarının temel hesaplama gecikmesini çözer.</p>
+
+                                <h3>3. Önerilen Paralel Algoritma (Proposed Parallel Algorithm)</h3>
+                                <p>Önerilen strateji, bir gürültü azaltma filtresi ile birlikte adaptif binarizasyon algoritmasının paralel hale getirilmesini içerir:</p>
+                                <ul>
+                                    <li><strong>Veri Ayrıştırma (Data Decomposition):</strong> Yüksek çözünürlüklü giriş görüntüsü belleğe yüklenir ve 2B'li bir blok ızgarasına bölünür.</li>
+                                    <li><strong>İş Parçacığı Ataması (Thread Assignment):</strong> Her hesaplama iş parçacığı (thread), görüntü matrisi içindeki belirli bir piksele (veya mikro piksel bloğuna) eşlenir.</li>
+                                    <li><strong>Yerel Hesaplama (Local Computation):</strong> Her iş parçacığı, eşik değerini belirlemek için atanan pikselin komşuluğunun yerel ortalamasını ve standart sapmasını eş zamanlı olarak hesaplar.</li>
+                                    <li><strong>Bellek Optimizasyonu (Memory Optimization):</strong> Üst üste binen kayan pencereleri (sliding windows) analiz ederken gereksiz bellek erişimlerini en aza indirmek için algoritma, prefix sum (tarama) işlemleriyle paralel olarak hesaplanan <strong>İntegral Görüntüleri (Integral Images)</strong> kullanacaktır.</li>
+                                </ul>
+
+                                <h3>4. Seçilen Teknoloji (Selected Technology)</h3>
+                                <p><strong>Teknoloji:</strong> CUDA (Compute Unified Device Architecture)</p>
+                                <p><strong>Gerekçe:</strong> CUDA, milyonlarca piksele aynı matematiksel işlemlerin uygulandığı görüntü işleme görevleriyle mükemmel şekilde uyum sağlayan Tek Talimat, Çoklu İş Parçacığı (SIMT) mimarileri için özel olarak tasarlanmıştır. CPU'nun fiziksel çekirdek sayısı ile sınırlı olan ve yüksek bağlam geçişi (context-switching) yükü getiren POSIX Threads veya Java Threads'in aksine, modern bir CUDA özellikli GPU, binlerce aktif iş parçacığını aynı anda yönetebilir. Ayrıca CUDA'nın paylaşılan bellek (shared memory) mimarisi, yerel komşuluk piksel işlemleri için son derece hızlı veri getirmeyi sağlar.</p>
+
+                                <h3>5. Matematiksel Formülasyon</h3>
+                                <div class="math-block">
+                                    <h4>Sauvola Adaptif Binarizasyon Eşitliği:</h4>
+                                    $$T(x,y) = m(x,y) \cdot \left[1 + k \cdot \left(\frac{s(x,y)}{R} - 1\right)\right]$$
+                                    <p>Burada $m(x,y)$ yerel ortalamayı, $s(x,y)$ yerel standart sapmayı, $R$ standart sapmanın dinamik aralığını (gri tonlama için $R=128$) ve $k$ eşik değerini kontrol eden bir parametreyi ($[0.02, 0.5]$ aralığında) temsil eder.</p>
+
+                                    <h4>Paralel İntegral Görüntü (Prefix Sum):</h4>
+                                    $$I(x,y) = \sum_{x'=0}^{x}\sum_{y'=0}^{y} P(x',y')$$
+                                    <p>Geliştirilen paralel prefix sum algoritması (Kogge-Stone/Blelloch) kullanılarak $O(\log N)$ sürede integral görüntüsü elde edilir. Bu sayede yerel ortalama $m(x,y)$ ve standart sapma $s(x,y)$ pencereleri $O(1)$ sürede hesaplanabilmektedir.</p>
+                                </div>
+
+                                <h3>6. Akademik Referanslar (Academic References)</h3>
+                                <ol class="references-list">
+                                    <li>Yang, S., & Zhu, X. (2008). Parallel Image Processing Based on CUDA. 2008 International Conference on Computer Science and Software Engineering, 3, 198-201.</li>
+                                    <li>Bukhari, S. S., Shafait, F., & Breuel, T. M. (2011). Improved document image binarization on concurrent architectures. 2011 International Conference on Document Analysis and Recognition, 1007-1011.</li>
+                                    <li>Mochurad, L. (2020). A new approach for text recognition on a video card. Computer Systems and Information Technologies, (2), 12-19.</li>
+                                </ol>
+                            </div>
+                            
+                            <div class="academic-doc-footer">
+                                <button class="btn btn-primary" id="btn-export-pdf">
+                                    <i class="fa-solid fa-file-pdf"></i> Proje Raporunu PDF Olarak İndir
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </section>
+
+            </div>
+        </main>
+        
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
